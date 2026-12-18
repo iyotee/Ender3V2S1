@@ -433,6 +433,26 @@ namespace LanguageNarrow_en {
   LSTR MSG_MPC_COOLING_TO_AMBIENT         = _UxGT("Cooling to ambient");
   LSTR MSG_MPC_AUTOTUNE                   = _UxGT("MPC Autotune");
   LSTR MSG_MPC_AUTOTUNE_V2                = _UxGT("MPC Autotune V2");
+  
+  // ProUI color menu (mriscoc#1539)
+  LSTR MSG_COLOR_SCREEN_BACKGROUND   = _UxGT("Screen Background");            // ProUI
+  LSTR MSG_COLOR_CURSOR              = _UxGT("Cursor");                       // ProUI
+  LSTR MSG_COLOR_TITLE_BACKGROUND    = _UxGT("Title Background");             // ProUI
+  LSTR MSG_COLOR_TITLE_TEXT          = _UxGT("Title Text");                   // ProUI
+  LSTR MSG_COLOR_TEXT                = _UxGT("Text");                         // ProUI
+  LSTR MSG_COLOR_SELECTED            = _UxGT("Selected");                     // ProUI
+  LSTR MSG_COLOR_SPLIT_LINE          = _UxGT("Split Line");                   // ProUI
+  LSTR MSG_COLOR_HIGHLIGHT           = _UxGT("Highlight");                    // ProUI
+  LSTR MSG_COLOR_STATUS_BACKGROUND   = _UxGT("Status Background");            // ProUI
+  LSTR MSG_COLOR_STATUS_TEXT         = _UxGT("Status Text");                  // ProUI
+  LSTR MSG_COLOR_POPUP_BACKGROUND    = _UxGT("Popup Background");             // ProUI
+  LSTR MSG_COLOR_POPUP_TEXT          = _UxGT("Popup Text");                   // ProUI
+  LSTR MSG_COLOR_ALERT_BACKGROUND    = _UxGT("Alert Background");             // ProUI
+  LSTR MSG_COLOR_ALERT_TEXT          = _UxGT("Alert Text");                   // ProUI
+  LSTR MSG_COLOR_PERCENT_TEXT        = _UxGT("Percent Text");                 // ProUI
+  LSTR MSG_COLOR_BAR_FILL            = _UxGT("Bar Fill");                     // ProUI
+  LSTR MSG_COLOR_INDICATOR_VALUE     = _UxGT("Indicator value");              // ProUI
+  LSTR MSG_COLOR_COORDINATE_VALUE    = _UxGT("Coordinate value");             // ProUI
   LSTR MSG_MPC_EDIT                       = _UxGT("Edit * MPC");
   LSTR MSG_MPC_POWER                      = _UxGT("Heater Power");
   LSTR MSG_MPC_POWER_E                    = _UxGT("Power *");

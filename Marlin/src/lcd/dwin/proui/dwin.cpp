@@ -682,7 +682,7 @@ bool DWIN_lcd_sd_status = false;
 #endif
 
 inline uint16_t nr_sd_menu_items() {
-  return _MIN(card.get_num_items() + !card.flag.workDirIsRoot, MENU_MAX_ITEMS);
+  return _MIN(card.get_num_items() + !card.flag.workDirIsRoot, MENU_MAX_ITEMS - 1); // One slot is the Back item
 }
 
 void makeNameWithoutExt(char *dst, char *src, size_t maxlen=MENU_CHAR_LIMIT) {
@@ -1456,7 +1456,8 @@ void dwinHomingDone() {
 void dwinPrintStarted() {
   DEBUG_ECHOLNPGM("dwinPrintStarted: ", sdPrinting());
   TERN_(SET_PROGRESS_PERCENT, ui.progress_reset());
-  TERN_(SET_REMAINING_TIME, ui.reset_remaining_time());
+  // Don't reset the remaining time here: this runs after the file's first M73 R,
+  // so it would wipe the slicer estimate. It is cleared in dwinPrintFinished().
   hmiFlag.pause_flag = false;
   hmiFlag.abort_flag = false;
   #if PROUI_EX
@@ -1475,6 +1476,7 @@ void dwinPrintResume() {
 // Ended print job
 void dwinPrintFinished() {
   DEBUG_ECHOLNPGM("dwinPrintFinished");
+  TERN_(SET_REMAINING_TIME, ui.reset_remaining_time()); // Clear the slicer's M73 R for the next job
   hmiFlag.abort_flag = false;
   hmiFlag.pause_flag = false;
   marlin.heatup_done();
@@ -2246,6 +2248,19 @@ void applyMaxAccel() { planner.set_max_acceleration((AxisEnum)hmiValue.select, m
   void setMaxAccelE() { hmiValue.select = E_AXIS; setIntOnClick(min_acceleration_edit_values.e, max_acceleration_edit_values.e, planner.settings.max_acceleration_mm_per_s2[E_AXIS], applyMaxAccel); }
 #endif
 
+// Working accelerations (M204 P R T), limited like Marlin's menu_advanced.cpp (mriscoc#1591)
+static uint32_t maxWorkAccel() {
+  uint32_t m = 25;
+  TERN_(HAS_X_AXIS, NOLESS(m, planner.settings.max_acceleration_mm_per_s2[X_AXIS]));
+  TERN_(HAS_Y_AXIS, NOLESS(m, planner.settings.max_acceleration_mm_per_s2[Y_AXIS]));
+  return m;
+}
+void setPrintAccel() { setIntOnClick(25, maxWorkAccel(), planner.settings.acceleration, []{ planner.settings.acceleration = menuData.value; }); }
+void setTravelAccel() { setIntOnClick(25, maxWorkAccel(), planner.settings.travel_acceleration, []{ planner.settings.travel_acceleration = menuData.value; }); }
+#if HAS_HOTEND
+  void setRetractAccel() { setIntOnClick(100, _MAX(100U, planner.settings.max_acceleration_mm_per_s2[E_AXIS]), planner.settings.retract_acceleration, []{ planner.settings.retract_acceleration = menuData.value; }); }
+#endif
+
 #if ENABLED(CLASSIC_JERK)
   void applyMaxJerk() { planner.set_max_jerk((AxisEnum)hmiValue.select, menuData.value / MINUNITMULT); }
   #if HAS_X_AXIS
@@ -2824,27 +2839,32 @@ void drawTuneMenu() {
 #endif
 
 #if ENABLED(SHAPING_MENU)
-  void applyShapingFreq() { stepper.set_shaping_frequency((AxisEnum)hmiValue.select, menuData.value * 0.01); }
+  // Frequency is edited in 0.1 Hz steps; 0 = off, otherwise at least SHAPING_MIN_FREQ (buffer size).
+  void applyShapingFreq() {
+    float f = menuData.value * 0.1f;
+    if (f > 0.0f && f < shaping_min_freq) f = shaping_min_freq;
+    stepper.set_shaping_frequency((AxisEnum)hmiValue.select, f);
+  }
   void applyShapingZeta() { stepper.set_shaping_damping_ratio((AxisEnum)hmiValue.select, menuData.value * 0.01); }
 
   #if ENABLED(INPUT_SHAPING_X)
-    void onDrawShapingXFreq(int8_t pos, int8_t line) { onDrawFloatMenu(pos, line, 2, stepper.get_shaping_frequency(X_AXIS)); }
+    void onDrawShapingXFreq(int8_t pos, int8_t line) { onDrawFloatMenu(pos, line, 1, stepper.get_shaping_frequency(X_AXIS)); }
     void onDrawShapingXZeta(int8_t pos, int8_t line) { onDrawFloatMenu(pos, line, 2, stepper.get_shaping_damping_ratio(X_AXIS)); }
-    void setShapingXFreq() { hmiValue.select = X_AXIS; setFloatOnClick(0, 200, 2, stepper.get_shaping_frequency(X_AXIS), applyShapingFreq); }
+    void setShapingXFreq() { hmiValue.select = X_AXIS; setFloatOnClick(0, 200, 1, stepper.get_shaping_frequency(X_AXIS), applyShapingFreq); }
     void setShapingXZeta() { hmiValue.select = X_AXIS; setFloatOnClick(0, 1, 2, stepper.get_shaping_damping_ratio(X_AXIS), applyShapingZeta); }
   #endif
 
   #if ENABLED(INPUT_SHAPING_Y)
-    void onDrawShapingYFreq(int8_t pos, int8_t line) { onDrawFloatMenu(pos, line, 2, stepper.get_shaping_frequency(Y_AXIS)); }
+    void onDrawShapingYFreq(int8_t pos, int8_t line) { onDrawFloatMenu(pos, line, 1, stepper.get_shaping_frequency(Y_AXIS)); }
     void onDrawShapingYZeta(int8_t pos, int8_t line) { onDrawFloatMenu(pos, line, 2, stepper.get_shaping_damping_ratio(Y_AXIS)); }
-    void setShapingYFreq() { hmiValue.select = Y_AXIS; setFloatOnClick(0, 200, 2, stepper.get_shaping_frequency(Y_AXIS), applyShapingFreq); }
+    void setShapingYFreq() { hmiValue.select = Y_AXIS; setFloatOnClick(0, 200, 1, stepper.get_shaping_frequency(Y_AXIS), applyShapingFreq); }
     void setShapingYZeta() { hmiValue.select = Y_AXIS; setFloatOnClick(0, 1, 2, stepper.get_shaping_damping_ratio(Y_AXIS), applyShapingZeta); }
   #endif
 
   #if ENABLED(INPUT_SHAPING_Z)
-    void onDrawShapingZFreq(int8_t pos, int8_t line) { onDrawFloatMenu(pos, line, 2, stepper.get_shaping_frequency(Z_AXIS)); }
+    void onDrawShapingZFreq(int8_t pos, int8_t line) { onDrawFloatMenu(pos, line, 1, stepper.get_shaping_frequency(Z_AXIS)); }
     void onDrawShapingZZeta(int8_t pos, int8_t line) { onDrawFloatMenu(pos, line, 2, stepper.get_shaping_damping_ratio(Z_AXIS)); }
-    void setShapingZFreq() { hmiValue.select = Z_AXIS; setFloatOnClick(0, 200, 2, stepper.get_shaping_frequency(Z_AXIS), applyShapingFreq); }
+    void setShapingZFreq() { hmiValue.select = Z_AXIS; setFloatOnClick(0, 200, 1, stepper.get_shaping_frequency(Z_AXIS), applyShapingFreq); }
     void setShapingZZeta() { hmiValue.select = Z_AXIS; setFloatOnClick(0, 1, 2, stepper.get_shaping_damping_ratio(Z_AXIS), applyShapingZeta); }
   #endif
 
@@ -3066,6 +3086,11 @@ void drawMaxAccelMenu() {
     #if HAS_HOTEND
       EDIT_ITEM(ICON_MaxAccE, MSG_AMAX_E, onDrawPInt32Menu, setMaxAccelE, &planner.settings.max_acceleration_mm_per_s2[E_AXIS]);
     #endif
+    EDIT_ITEM(ICON_MaxAccelerated, MSG_ACC, onDrawPFloat0Menu, setPrintAccel, &planner.settings.acceleration);
+    #if HAS_HOTEND
+      EDIT_ITEM(ICON_MaxAccelerated, MSG_A_RETRACT, onDrawPFloat0Menu, setRetractAccel, &planner.settings.retract_acceleration);
+    #endif
+    EDIT_ITEM(ICON_MaxAccelerated, MSG_A_TRAVEL, onDrawPFloat0Menu, setTravelAccel, &planner.settings.travel_acceleration);
   }
   SET_MENU(maxAccelMenu, MSG_AMAX_EN);
 }
@@ -3185,24 +3210,24 @@ void drawMaxAccelMenu() {
       if (notCurrentMenu(selectColorMenu)) {
         BACK_ITEM(drawAdvancedSettingsMenu);
         MENU_ITEM(ICON_StockConfiguration, MSG_RESTORE_DEFAULTS, onDrawMenuItem, restoreDefaultColors);
-        EDIT_ITEM_F(0, "Screen Background", onDrawSelColorItem, selColor, &hmiData.colorBackground);
-        EDIT_ITEM_F(0, "Cursor", onDrawSelColorItem, selColor, &hmiData.colorCursor);
-        EDIT_ITEM_F(0, "Title Background", onDrawSelColorItem, selColor, &hmiData.colorTitleBg);
-        EDIT_ITEM_F(0, "Title Text", onDrawSelColorItem, selColor, &hmiData.colorTitleTxt);
-        EDIT_ITEM_F(0, "Text", onDrawSelColorItem, selColor, &hmiData.colorText);
-        EDIT_ITEM_F(0, "Selected", onDrawSelColorItem, selColor, &hmiData.colorSelected);
-        EDIT_ITEM_F(0, "Split Line", onDrawSelColorItem, selColor, &hmiData.colorSplitLine);
-        EDIT_ITEM_F(0, "Highlight", onDrawSelColorItem, selColor, &hmiData.colorHighlight);
-        EDIT_ITEM_F(0, "Status Background", onDrawSelColorItem, selColor, &hmiData.colorStatusBg);
-        EDIT_ITEM_F(0, "Status Text", onDrawSelColorItem, selColor, &hmiData.colorStatusTxt);
-        EDIT_ITEM_F(0, "Popup Background", onDrawSelColorItem, selColor, &hmiData.colorPopupBg);
-        EDIT_ITEM_F(0, "Popup Text", onDrawSelColorItem, selColor, &hmiData.colorPopupTxt);
-        EDIT_ITEM_F(0, "Alert Background", onDrawSelColorItem, selColor, &hmiData.colorAlertBg);
-        EDIT_ITEM_F(0, "Alert Text", onDrawSelColorItem, selColor, &hmiData.colorAlertTxt);
-        EDIT_ITEM_F(0, "Percent Text", onDrawSelColorItem, selColor, &hmiData.colorPercentTxt);
-        EDIT_ITEM_F(0, "Bar Fill", onDrawSelColorItem, selColor, &hmiData.colorBarfill);
-        EDIT_ITEM_F(0, "Indicator value", onDrawSelColorItem, selColor, &hmiData.colorIndicator);
-        EDIT_ITEM_F(0, "Coordinate value", onDrawSelColorItem, selColor, &hmiData.colorCoordinate);
+        EDIT_ITEM(0, MSG_COLOR_SCREEN_BACKGROUND, onDrawSelColorItem, selColor, &hmiData.colorBackground);
+        EDIT_ITEM(0, MSG_COLOR_CURSOR, onDrawSelColorItem, selColor, &hmiData.colorCursor);
+        EDIT_ITEM(0, MSG_COLOR_TITLE_BACKGROUND, onDrawSelColorItem, selColor, &hmiData.colorTitleBg);
+        EDIT_ITEM(0, MSG_COLOR_TITLE_TEXT, onDrawSelColorItem, selColor, &hmiData.colorTitleTxt);
+        EDIT_ITEM(0, MSG_COLOR_TEXT, onDrawSelColorItem, selColor, &hmiData.colorText);
+        EDIT_ITEM(0, MSG_COLOR_SELECTED, onDrawSelColorItem, selColor, &hmiData.colorSelected);
+        EDIT_ITEM(0, MSG_COLOR_SPLIT_LINE, onDrawSelColorItem, selColor, &hmiData.colorSplitLine);
+        EDIT_ITEM(0, MSG_COLOR_HIGHLIGHT, onDrawSelColorItem, selColor, &hmiData.colorHighlight);
+        EDIT_ITEM(0, MSG_COLOR_STATUS_BACKGROUND, onDrawSelColorItem, selColor, &hmiData.colorStatusBg);
+        EDIT_ITEM(0, MSG_COLOR_STATUS_TEXT, onDrawSelColorItem, selColor, &hmiData.colorStatusTxt);
+        EDIT_ITEM(0, MSG_COLOR_POPUP_BACKGROUND, onDrawSelColorItem, selColor, &hmiData.colorPopupBg);
+        EDIT_ITEM(0, MSG_COLOR_POPUP_TEXT, onDrawSelColorItem, selColor, &hmiData.colorPopupTxt);
+        EDIT_ITEM(0, MSG_COLOR_ALERT_BACKGROUND, onDrawSelColorItem, selColor, &hmiData.colorAlertBg);
+        EDIT_ITEM(0, MSG_COLOR_ALERT_TEXT, onDrawSelColorItem, selColor, &hmiData.colorAlertTxt);
+        EDIT_ITEM(0, MSG_COLOR_PERCENT_TEXT, onDrawSelColorItem, selColor, &hmiData.colorPercentTxt);
+        EDIT_ITEM(0, MSG_COLOR_BAR_FILL, onDrawSelColorItem, selColor, &hmiData.colorBarfill);
+        EDIT_ITEM(0, MSG_COLOR_INDICATOR_VALUE, onDrawSelColorItem, selColor, &hmiData.colorIndicator);
+        EDIT_ITEM(0, MSG_COLOR_COORDINATE_VALUE, onDrawSelColorItem, selColor, &hmiData.colorCoordinate);
       }
       SET_MENU(selectColorMenu, MSG_COLORS_SELECT);
     }
