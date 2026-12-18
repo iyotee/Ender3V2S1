@@ -433,6 +433,11 @@ namespace LanguageNarrow_en {
   LSTR MSG_MPC_COOLING_TO_AMBIENT         = _UxGT("Cooling to ambient");
   LSTR MSG_MPC_AUTOTUNE                   = _UxGT("MPC Autotune");
   LSTR MSG_MPC_AUTOTUNE_V2                = _UxGT("MPC Autotune V2");
+  LSTR MSG_MELODIES                       = _UxGT("Melodies");
+  LSTR MSG_MELODY_BOOT                    = _UxGT("Power on");
+  LSTR MSG_MELODY_START                   = _UxGT("Print start");
+  LSTR MSG_MELODY_END                     = _UxGT("Print end");
+  LSTR MSG_MELODY_JUKEBOX                 = _UxGT("Jukebox");
   
   // ProUI color menu (mriscoc#1539)
   LSTR MSG_COLOR_SCREEN_BACKGROUND   = _UxGT("Screen Background");            // ProUI

@@ -1460,6 +1460,9 @@ void dwinPrintStarted() {
   // so it would wipe the slicer estimate. It is cleared in dwinPrintFinished().
   hmiFlag.pause_flag = false;
   hmiFlag.abort_flag = false;
+  #if HAS_PROUI_MELODIES
+    if (TERN1(PROUI_EX, !fileprop.isConfig)) melodyPlayer.playEvent(MELODY_EV_START);
+  #endif
   #if PROUI_EX
     if (!fileprop.isConfig) gotoPrintProcess();
   #else
@@ -1473,9 +1476,17 @@ void dwinPrintResume() {
   LCD_MESSAGE(MSG_RESUME_PRINT);
 }
 
+#if HAS_PROUI_MELODIES
+  static bool printWasAborted = false;
+#endif
+
 // Ended print job
 void dwinPrintFinished() {
   DEBUG_ECHOLNPGM("dwinPrintFinished");
+  #if HAS_PROUI_MELODIES
+    if (!printWasAborted && TERN1(PROUI_EX, !fileprop.isConfig)) melodyPlayer.playEvent(MELODY_EV_END);
+    printWasAborted = false;
+  #endif
   TERN_(SET_REMAINING_TIME, ui.reset_remaining_time()); // Clear the slicer's M73 R for the next job
   hmiFlag.abort_flag = false;
   hmiFlag.pause_flag = false;
@@ -1495,6 +1506,7 @@ void dwinPrintAborted() {
     queue.inject(SD_FINISHED_RELEASECOMMAND);
   #endif
   TERN_(HOST_PROMPT_SUPPORT, hostui.notify(GET_TEXT_F(MSG_PRINT_ABORTED)));
+  TERN_(HAS_PROUI_MELODIES, printWasAborted = true);
   dwinPrintFinished();
 }
 
@@ -1571,6 +1583,9 @@ void dwinSetDataDefaults() {
   #if ALL(HAS_GCODE_PREVIEW, PREVIEW_MENU_ITEM)
     hmiData.enablePreview = true;
   #endif
+  #if HAS_PROUI_MELODIES
+    for (uint8_t e = 0; e < MELODY_EV_COUNT; ++e) hmiData.melody[e] = _MIN(e + 1, melodyPlayer.count()); // Original jingles 1-3
+  #endif
 }
 
 void dwinCopySettingsTo(char * const buff) {
@@ -1585,6 +1600,9 @@ void dwinCopySettingsFrom(const char * const buff) {
   if (hmiData.colorText == hmiData.colorBackground) dwinSetColorDefaults();
   dwinSetColors();
   TERN_(PREVENT_COLD_EXTRUSION, applyExtMinT());
+  #if HAS_PROUI_MELODIES
+    for (uint8_t e = 0; e < MELODY_EV_COUNT; ++e) if (hmiData.melody[e] > melodyPlayer.count()) hmiData.melody[e] = 0;
+  #endif
   feedrate_percentage = 100;
   TERN_(BAUD_RATE_GCODE, if (hmiData.baud115K) setBaud115K(); else setBaud250K());
   TERN_(MEDIASORT_MENU_ITEM, card.setSortOn(hmiData.mediaSort ? TERN(SDSORT_REVERSE, AS_REV, AS_FWD) : AS_OFF));
@@ -1629,6 +1647,10 @@ void MarlinUI::init_lcd() {
 void MarlinUI::clear_lcd() {}
 
 void MarlinUI::update() {
+  #if HAS_PROUI_MELODIES
+    static bool bootMelodyDone = false;
+    if (!bootMelodyDone && marlin.isRunning()) { bootMelodyDone = true; melodyPlayer.playEvent(MELODY_EV_BOOT); } // After setup: settings loaded
+  #endif
   hmiSDCardUpdate();  // SD card update
   eachMomentUpdate(); // Status update
   dwinHandleScreen(); // Rotary encoder update
@@ -2050,6 +2072,7 @@ void applyMove() {
 #if ENABLED(SOUND_MENU_ITEM)
   void setEnableSound() {
     toggleCheckboxLine(ui.sound_on);
+    TERN_(HAS_PROUI_MELODIES, if (!ui.sound_on) melodyPlayer.stop());
   }
 #endif
 
@@ -2505,6 +2528,101 @@ void drawControlMenu() {
   ui.reset_status(true);
 }
 
+#if HAS_PROUI_MELODIES
+
+  // Melodies: choose the power-on / print start / print end melodies, or play any of them (jukebox)
+  static constexpr uint8_t MELODY_JUKEBOX = 0xFF;
+  static uint8_t melodyEvent = MELODY_JUKEBOX, melodyCat = 0;
+  Menu *melodyMenu = nullptr, *melodyCatMenu = nullptr, *melodyListMenu = nullptr;
+
+  static uint8_t itemValue(const int8_t pos) { return uint8_t(uintptr_t(getMenuItem(pos)->value)); }
+
+  // Event item: caption on the left, selected melody name right-aligned
+  void onDrawMelodyEvent(int8_t pos, int8_t line) {
+    onDrawMenuItem(pos, line);
+    const uint8_t capLen = strlen(FTOP(getMenuItem(pos)->caption));
+    const int16_t avail = (DWIN_WIDTH - 6 - (LBLX + (capLen + 1) * MENU_CHR_W)) / MENU_CHR_W;
+    if (avail < 3) return;
+    char buf[24];
+    strncpy(buf, melodyPlayer.name(hmiData.melody[itemValue(pos)]), _MIN(int16_t(sizeof(buf) - 1), avail));
+    buf[_MIN(int16_t(sizeof(buf) - 1), avail)] = '\0';
+    const uint16_t x = DWIN_WIDTH - 6 - strlen(buf) * MENU_CHR_W;
+    DWINUI::drawString(hmiData.colorText, hmiData.colorBackground, x, MBASE(line), buf);
+  }
+
+  void onDrawChkbMenu(int8_t pos, int8_t line, bool checked);  // In the ProUI library
+
+  // Melody item: checkbox on the selected melody when choosing for an event
+  void onDrawMelodyItem(int8_t pos, int8_t line) {
+    if (melodyEvent == MELODY_JUKEBOX) onDrawMenuItem(pos, line);
+    else onDrawChkbMenu(pos, line, hmiData.melody[melodyEvent] == itemValue(pos));
+  }
+
+  void drawMelodyCatMenu();
+
+  void onClickMelody() {
+    const uint8_t num = itemValue(currentMenu->selected);
+    if (melodyEvent == MELODY_JUKEBOX) {
+      melodyPlayer.play(num);
+      return;
+    }
+    hmiData.melody[melodyEvent] = num;  // Saved with "Store Settings"
+    currentMenu->draw();                 // Move the checkbox
+    melodyPlayer.play(num);              // Preview
+  }
+
+  void drawMelodyListMenu() {
+    if (notCurrentMenu(melodyListMenu)) {
+      BACK_ITEM(drawMelodyCatMenu);
+      if (melodyEvent != MELODY_JUKEBOX && melodyCat == 0)
+        menuItemAdd(ICON_Sound, F("None"), onDrawMelodyItem, onClickMelody, nullptr);
+      for (uint8_t n = 1; n <= melodyPlayer.count(); ++n)
+        if (melodyPlayer.category(n) == melodyCat)
+          menuItemAdd(ICON_Sound, (FSTR_P)melodyPlayer.name(n), onDrawMelodyItem, onClickMelody, (void*)uintptr_t(n));
+    }
+    setMenu(melodyListMenu, (FSTR_P)melodyPlayer.catName(melodyCat));
+  }
+
+  void onClickMelodyCat() {
+    melodyCat = itemValue(currentMenu->selected);
+    if (melodyListMenu) melodyListMenu->selected = melodyListMenu->topline = 0;
+    drawMelodyListMenu();
+  }
+
+  void drawMelodyMenu();
+
+  void drawMelodyCatMenu() {
+    melodyPlayer.stop();
+    if (notCurrentMenu(melodyCatMenu)) {
+      BACK_ITEM(drawMelodyMenu);
+      for (uint8_t c = 0; c < melodyPlayer.catCount(); ++c)
+        menuItemAdd(ICON_More, (FSTR_P)melodyPlayer.catName(c), onDrawSubMenu, onClickMelodyCat, (void*)uintptr_t(c));
+    }
+    switch (melodyEvent) {
+      case MELODY_EV_BOOT:  SET_MENU(melodyCatMenu, MSG_MELODY_BOOT); break;
+      case MELODY_EV_START: SET_MENU(melodyCatMenu, MSG_MELODY_START); break;
+      case MELODY_EV_END:   SET_MENU(melodyCatMenu, MSG_MELODY_END); break;
+      default:              SET_MENU(melodyCatMenu, MSG_MELODY_JUKEBOX); break;
+    }
+  }
+
+  void onClickMelodyEvent() { melodyEvent = itemValue(currentMenu->selected); drawMelodyCatMenu(); }
+
+  void drawMelodyMenu() {
+    melodyPlayer.stop();
+    if (notCurrentMenu(melodyMenu)) {
+      BACK_ITEM(drawAdvancedSettingsMenu);
+      EDIT_ITEM(ICON_Sound, MSG_MELODY_BOOT, onDrawMelodyEvent, onClickMelodyEvent, (void*)uintptr_t(MELODY_EV_BOOT));
+      EDIT_ITEM(ICON_Sound, MSG_MELODY_START, onDrawMelodyEvent, onClickMelodyEvent, (void*)uintptr_t(MELODY_EV_START));
+      EDIT_ITEM(ICON_Sound, MSG_MELODY_END, onDrawMelodyEvent, onClickMelodyEvent, (void*)uintptr_t(MELODY_EV_END));
+      EDIT_ITEM(ICON_More, MSG_MELODY_JUKEBOX, onDrawSubMenu, onClickMelodyEvent, (void*)uintptr_t(MELODY_JUKEBOX));
+      TERN_(EEPROM_SETTINGS, MENU_ITEM(ICON_WriteEEPROM, MSG_STORE_EEPROM, onDrawMenuItem, writeEeprom));
+    }
+    SET_MENU(melodyMenu, MSG_MELODIES);
+  }
+
+#endif // HAS_PROUI_MELODIES
+
 void drawAdvancedSettingsMenu() {
   if (notCurrentMenu(advancedSettings)) {
     BACK_ITEM(gotoMainMenu);
@@ -2554,6 +2672,9 @@ void drawAdvancedSettingsMenu() {
     #endif
     #if ENABLED(SOUND_MENU_ITEM)
       EDIT_ITEM(ICON_Sound, MSG_SOUND_ENABLE, onDrawChkbMenu, setEnableSound, &ui.sound_on);
+    #endif
+    #if HAS_PROUI_MELODIES
+      MENU_ITEM(ICON_Sound, MSG_MELODIES, onDrawSubMenu, drawMelodyMenu);
     #endif
     #if ENABLED(POWER_LOSS_RECOVERY)
       EDIT_ITEM(ICON_Pwrlossr, MSG_OUTAGE_RECOVERY, onDrawChkbMenu, setPwrLossr, &recovery.enabled);

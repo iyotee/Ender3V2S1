@@ -107,6 +107,16 @@
        */
       static void tone(const uint16_t duration, const uint16_t frequency=0);
 
+      // Free entries in the tone queue (melody player feeds the queue without blocking)
+      static uint8_t freeSlots() { return TONE_QUEUE_LENGTH - buffer.count(); }
+
+      // Drop queued tones and silence the beeper now
+      static void stop() {
+        while (!buffer.isEmpty()) buffer.dequeue();
+        TERN_(SPEAKER, ::noTone(BEEPER_PIN));
+        reset();
+      }
+
       /**
        * @brief Tick function
        * @details This function should be called at loop, it will take care of

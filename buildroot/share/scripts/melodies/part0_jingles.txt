@@ -1,0 +1,4 @@
+# Original jingles (composed for this firmware), defaults for power-on / print start / print end
+Power-Up Hero|85|D5:2 A5:2 D6:3 R:1 C#6:2 B5:2 A5:4 F#5:2 G5:2 A5:2 B5:2 C#6:2 D6:2 E6:4 F#6:6 R:2 E6:2 F#6:2 G6:3 F#6:1 E6:2 D6:2 A6:8
+Star Voyage|105|C5:3 C5:1 Eb5:4 G5:4 C6:6 Bb5:2 Ab5:4 G5:4 F5:6 Eb5:2 D5:4 G5:4 C5:3 C5:1 Eb5:4 G5:4 Bb5:4 Ab5:4 G5:2 F5:2 Eb5:2 D5:2 C5:12
+Quest Clear|70|C5:1 E5:1 G5:1 C6:1 E5:1 G5:1 C6:1 E6:1 G5:1 C6:1 E6:1 G6:1 R:2 F6:2 R:1 F6:1 G6:2 A6:2 G6:2 F6:2 E6:4 C6:4 D6:2 E6:2 G6:8

@@ -846,6 +846,9 @@ void Marlin::idle(const bool no_stepper_sleep/*=false*/) {
   // Update the Beeper queue
   TERN_(HAS_BEEPER, buzzer.tick());
 
+  // Feed the ProUI melody player
+  TERN_(HAS_PROUI_MELODIES, melodyPlayer.update());
+
   // Handle ProUI extension update process
   TERN_(PROUI_EX, proUIEx.update());
 
