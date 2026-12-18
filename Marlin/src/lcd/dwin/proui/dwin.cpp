@@ -3247,6 +3247,7 @@ void drawMaxAccelMenu() {
       BACK_ITEM(drawAdvancedSettingsMenu);
       #if ENABLED(MPC_AUTOTUNE_MENU)
         MENU_ITEM(ICON_MPCNozzle, MSG_MPC_AUTOTUNE, onDrawMenuItem, []{ thermalManager.MPC_autotune(active_extruder, Temperature::MPCTuningType::AUTO); });
+        MENU_ITEM(ICON_MPCNozzle, MSG_MPC_AUTOTUNE_V2, onDrawMenuItem, []{ thermalManager.MPC_autotune_v2(active_extruder); });
       #endif
       #if ENABLED(MPC_EDIT_MENU)
         EDIT_ITEM(ICON_MPCHeater, MSG_MPC_POWER, onDrawPFloatMenu, setHeaterPower, &mpc.heater_power);

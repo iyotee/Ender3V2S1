@@ -1,0 +1,64 @@
+firmware-like loop: res 0 C=14.888 R=0.2215 A=0.1258 F=0.1798 samples 130 1447s -> PASS
+method ASYMPTOTIC: C=14.518 R=0.2294 A=0.1257 -> PASS
+method DIFFERENTIAL: C=15.686 R=0.2239 A=0.1257 -> PASS
+== stock_v2        truth C=14.400 R=0.2200 A=0.1200 F=0.1700 | print with true params: max 0.45K rms 0.21K
+   NEW s1 C= 14.888 R=0.2215 A=0.1258 F=0.1798 | err C  +3.4% R  +0.7% A  +4.9% F  +5.8% |  1461s | print max 0.48K rms 0.20K | fit rms 0.77K valid 1.10K
+   OLD s1 C= 14.340 R=0.2043 A=0.1304 F=0.1782 | err C  -0.4% R  -7.1% A  +8.7% F  +4.8% |   537s | print max 0.54K rms 0.20K
+   NEW s2 C= 14.835 R=0.2226 A=0.1257 F=0.1797 | err C  +3.0% R  +1.2% A  +4.8% F  +5.7% |  1490s | print max 0.52K rms 0.23K | fit rms 0.82K valid 1.30K
+   OLD s2 C= 14.594 R=0.2243 A=0.1291 F=0.1815 | err C  +1.3% R  +2.0% A  +7.6% F  +6.8% |   517s | print max 0.40K rms 0.18K
+   NEW s3 C= 15.054 R=0.2259 A=0.1256 F=0.1798 | err C  +4.5% R  +2.7% A  +4.7% F  +5.7% |  1482s | print max 0.56K rms 0.20K | fit rms 0.92K valid 1.10K
+   OLD s3 C= 14.675 R=0.2347 A=0.1305 F=0.1795 | err C  +1.9% R  +6.7% A  +8.8% F  +5.6% |   513s | print max 0.52K rms 0.23K
+   NEW s4 C= 14.940 R=0.2239 A=0.1256 F=0.1797 | err C  +3.8% R  +1.8% A  +4.6% F  +5.7% |  1485s | print max 0.49K rms 0.20K | fit rms 0.86K valid 1.00K
+   OLD s4 C= 14.475 R=0.2365 A=0.1298 F=0.1782 | err C  +0.5% R  +7.5% A  +8.1% F  +4.8% |   628s | print max 0.45K rms 0.21K
+   worst print dev NEW 0.56K OLD 0.54K -> PASS
+== weak_heater     truth C=16.457 R=0.2200 A=0.1257 F=0.1714 | print with true params: max 0.79K rms 0.30K
+   NEW s1 C= 17.002 R=0.2284 A=0.1318 F=0.1814 | err C  +3.3% R  +3.8% A  +4.8% F  +5.8% |  1562s | print max 0.94K rms 0.31K | fit rms 0.71K valid 1.10K
+   OLD s1 C= 16.606 R=0.2210 A=0.1377 F=0.1802 | err C  +0.9% R  +0.4% A  +9.5% F  +5.1% |   630s | print max 0.88K rms 0.28K
+   NEW s2 C= 17.026 R=0.2263 A=0.1323 F=0.1819 | err C  +3.5% R  +2.9% A  +5.2% F  +6.1% |  1530s | print max 0.94K rms 0.34K | fit rms 0.75K valid 1.10K
+   OLD s2 C= 16.383 R=0.1943 A=0.1391 F=0.1842 | err C  -0.5% R -11.7% A +10.7% F  +7.4% |   559s | print max 1.12K rms 0.38K
+   NEW s3 C= 17.241 R=0.2292 A=0.1319 F=0.1815 | err C  +4.8% R  +4.2% A  +5.0% F  +5.9% |  1561s | print max 0.95K rms 0.29K | fit rms 0.91K valid 1.20K
+   OLD s3 C= 16.739 R=0.2112 A=0.1386 F=0.1880 | err C  +1.7% R  -4.0% A +10.2% F  +9.6% |   528s | print max 1.17K rms 0.40K
+   NEW s4 C= 17.235 R=0.2304 A=0.1323 F=0.1816 | err C  +4.7% R  +4.7% A  +5.3% F  +6.0% |  1566s | print max 0.93K rms 0.34K | fit rms 0.89K valid 0.90K
+   OLD s4 C= 16.681 R=0.2376 A=0.1358 F=0.1814 | err C  +1.4% R  +8.0% A  +8.0% F  +5.8% |   648s | print max 0.78K rms 0.29K
+   worst print dev NEW 0.95K OLD 1.17K -> PASS
+== sock            truth C=15.500 R=0.1800 A=0.1050 F=0.1350 | print with true params: max 0.47K rms 0.20K
+   NEW s1 C= 15.981 R=0.1824 A=0.1110 F=0.1435 | err C  +3.1% R  +1.3% A  +5.7% F  +6.3% |  1587s | print max 0.27K rms 0.12K | fit rms 0.62K valid 0.90K
+   OLD s1 C= 15.742 R=0.1825 A=0.1144 F=0.1453 | err C  +1.6% R  +1.4% A  +8.9% F  +7.7% |   641s | print max 0.41K rms 0.15K
+   NEW s2 C= 16.235 R=0.1847 A=0.1110 F=0.1432 | err C  +4.7% R  +2.6% A  +5.7% F  +6.1% |  1612s | print max 0.35K rms 0.17K | fit rms 0.75K valid 0.90K
+   OLD s2 C= 15.746 R=0.1658 A=0.1171 F=0.1464 | err C  +1.6% R  -7.9% A +11.6% F  +8.5% |   545s | print max 0.71K rms 0.22K
+   NEW s3 C= 16.054 R=0.1819 A=0.1109 F=0.1432 | err C  +3.6% R  +1.0% A  +5.7% F  +6.1% |  1601s | print max 0.41K rms 0.17K | fit rms 0.63K valid 1.00K
+   OLD s3 C= 15.844 R=0.1967 A=0.1160 F=0.1476 | err C  +2.2% R  +9.3% A +10.5% F  +9.3% |   610s | print max 0.56K rms 0.19K
+   NEW s4 C= 16.066 R=0.1847 A=0.1110 F=0.1433 | err C  +3.6% R  +2.6% A  +5.7% F  +6.1% |  1600s | print max 0.39K rms 0.18K | fit rms 0.62K valid 1.00K
+   OLD s4 C= 15.840 R=0.1906 A=0.1157 F=0.1437 | err C  +2.2% R  +5.9% A +10.2% F  +6.4% |   627s | print max 0.57K rms 0.18K
+   worst print dev NEW 0.41K OLD 0.71K -> PASS
+== big_block       truth C=22.000 R=0.1200 A=0.1300 F=0.1800 | print with true params: max 1.48K rms 0.79K
+   NEW s1 C= 22.730 R=0.1257 A=0.1350 F=0.1891 | err C  +3.3% R  +4.7% A  +3.8% F  +5.1% |  1851s | print max 1.50K rms 0.75K | fit rms 0.77K valid 1.10K
+   OLD s1 C= 22.555 R=0.1228 A=0.1350 F=0.1923 | err C  +2.5% R  +2.3% A  +3.8% F  +6.8% |   787s | print max 1.54K rms 0.75K
+   NEW s2 C= 23.117 R=0.1292 A=0.1357 F=0.1898 | err C  +5.1% R  +7.7% A  +4.4% F  +5.4% |  1844s | print max 1.72K rms 0.91K | fit rms 1.05K valid 1.30K
+   OLD s2 C= 22.375 R=0.1152 A=0.1373 F=0.1932 | err C  +1.7% R  -4.0% A  +5.6% F  +7.4% |   695s | print max 1.92K rms 0.95K
+   NEW s3 C= 22.736 R=0.1247 A=0.1354 F=0.1898 | err C  +3.3% R  +3.9% A  +4.1% F  +5.5% |  1738s | print max 1.72K rms 0.77K | fit rms 0.76K valid 1.20K
+   OLD s3 C= 22.613 R=0.1273 A=0.1402 F=0.1967 | err C  +2.8% R  +6.1% A  +7.8% F  +9.3% |   664s | print max 1.99K rms 0.84K
+   NEW s4 C= 22.954 R=0.1271 A=0.1353 F=0.1900 | err C  +4.3% R  +5.9% A  +4.1% F  +5.6% |  1808s | print max 1.75K rms 0.90K | fit rms 0.89K valid 1.30K
+   OLD s4 C= 22.249 R=0.1205 A=0.1427 F=0.1927 | err C  +1.1% R  +0.4% A  +9.8% F  +7.0% |   716s | print max 2.28K rms 0.83K
+   worst print dev NEW 1.75K OLD 2.28K -> PASS
+== noisy_fanblast  truth C=13.000 R=0.2500 A=0.1100 F=0.1750 | print with true params: max 3.22K rms 1.32K
+   NEW s1 C= 13.901 R=0.2623 A=0.1151 F=0.1857 | err C  +6.9% R  +4.9% A  +4.7% F  +6.1% |  1410s | print max 3.10K rms 1.29K | fit rms 1.40K valid 2.20K
+   OLD s1 C= 13.692 R=0.3316 A=0.1214 F=0.1880 | err C  +5.3% R +32.6% A +10.4% F  +7.4% |   412s | print max 2.57K rms 1.02K
+   NEW s2 C= 13.182 R=0.2523 A=0.1142 F=0.1846 | err C  +1.4% R  +0.9% A  +3.8% F  +5.5% |  1439s | print max 3.02K rms 1.33K | fit rms 0.83K valid 2.10K
+   OLD s2 C= 13.137 R=0.2435 A=0.1238 F=0.1923 | err C  +1.1% R  -2.6% A +12.6% F  +9.9% |   395s | print max 3.05K rms 1.33K
+   NEW s3 C= 13.865 R=0.2703 A=0.1159 F=0.1864 | err C  +6.7% R  +8.1% A  +5.4% F  +6.5% |  1418s | print max 2.85K rms 1.18K | fit rms 1.51K valid 1.80K
+   OLD s3 C= 12.941 R=0.2022 A=0.1209 F=0.1890 | err C  -0.5% R -19.1% A  +9.9% F  +8.0% |   402s | print max 3.52K rms 1.39K
+   NEW s4 C= 13.749 R=0.2708 A=0.1153 F=0.1870 | err C  +5.8% R  +8.3% A  +4.8% F  +6.9% |  1437s | print max 3.01K rms 1.31K | fit rms 1.62K valid 1.90K
+   OLD s4 C= 13.139 R=0.2544 A=0.1170 F=0.1814 | err C  +1.1% R  +1.8% A  +6.4% F  +3.6% |   467s | print max 2.79K rms 1.17K
+   worst print dev NEW 3.10K OLD 3.52K -> PASS
+== ideal           truth C=14.400 R=0.2200 A=0.1000 F=0.1500 | print with true params: max 0.21K rms 0.13K
+   NEW s1 C= 14.107 R=0.2031 A=0.1006 F=0.1508 | err C  -2.0% R  -7.7% A  +0.6% F  +0.6% |  1510s | print max 0.23K rms 0.14K | fit rms 0.31K valid 0.20K
+   OLD s1 C= 14.507 R=0.2270 A=0.0992 F=0.1489 | err C  +0.7% R  +3.2% A  -0.8% F  -0.7% |   702s | print max 0.21K rms 0.13K
+   NEW s2 C= 14.107 R=0.2031 A=0.1006 F=0.1508 | err C  -2.0% R  -7.7% A  +0.6% F  +0.6% |  1510s | print max 0.23K rms 0.14K | fit rms 0.31K valid 0.20K
+   OLD s2 C= 14.507 R=0.2270 A=0.0992 F=0.1489 | err C  +0.7% R  +3.2% A  -0.8% F  -0.7% |   702s | print max 0.21K rms 0.13K
+   NEW s3 C= 14.107 R=0.2031 A=0.1006 F=0.1508 | err C  -2.0% R  -7.7% A  +0.6% F  +0.6% |  1510s | print max 0.23K rms 0.14K | fit rms 0.31K valid 0.20K
+   OLD s3 C= 14.507 R=0.2270 A=0.0992 F=0.1489 | err C  +0.7% R  +3.2% A  -0.8% F  -0.7% |   702s | print max 0.21K rms 0.13K
+   NEW s4 C= 14.107 R=0.2031 A=0.1006 F=0.1508 | err C  -2.0% R  -7.7% A  +0.6% F  +0.6% |  1510s | print max 0.23K rms 0.14K | fit rms 0.31K valid 0.20K
+   OLD s4 C= 14.507 R=0.2270 A=0.0992 F=0.1489 | err C  +0.7% R  +3.2% A  -0.8% F  -0.7% |   702s | print max 0.21K rms 0.13K
+   worst print dev NEW 0.23K OLD 0.21K -> PASS
+ALL PASS

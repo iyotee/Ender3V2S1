@@ -1435,6 +1435,213 @@ void Temperature::factory_reset() {
 
 #endif // MPC_AUTOTUNE
 
+#if ENABLED(MPC_AUTOTUNE)
+
+  /**
+   * MPC Autotune V2 (multi-pass). The original MPC_autotune() above is left untouched.
+   */
+
+  #if ALL(MPC_INCLUDE_FAN, HAS_FAN)
+    #define MPCTUNE_WITH_FAN 1
+  #else
+    #define MPCTUNE_WITH_FAN 0
+  #endif
+  #include "mpc_autotune_core.h"
+
+  /**
+   * Printer interface ("rig") used by the multi-pass tuning core.
+   * The same core is exercised on a PC by test/mpc_autotune_sim/host_test.cpp.
+   */
+  class Temperature::MPC_autotuner_v2 {
+    public:
+      const uint8_t e;
+      MPCHeaterInfo &hotend;
+      millis_t now, next_report_ms;
+      bool temp_ready = false;
+      celsius_float_t celsius;
+
+      MPC_autotuner_v2(const uint8_t extruderIdx) : e(extruderIdx), hotend(temp_hotend[extruderIdx]) {
+        TERN_(TEMP_TUNING_MAINTAIN_FAN, adaptive_fan_slowing = false);
+        now = next_report_ms = millis();
+        celsius = degHotend(e);
+      }
+
+      ~MPC_autotuner_v2() {
+        marlin.heatup_done();
+        ui.reset_status();
+        hotend.target = 0;
+        hotend.soft_pwm_amount = 0;
+        fan(0);
+        do_z_clearance(MPC_TUNING_END_Z, false);
+        #ifdef EVENT_GCODE_AFTER_MPC_TUNE
+          gcode.process_subcommands_now(F(EVENT_GCODE_AFTER_MPC_TUNE));
+        #endif
+        TERN_(TEMP_TUNING_MAINTAIN_FAN, adaptive_fan_slowing = true);
+      }
+
+      // Run the minimal machine tasks. Returns false if the user cancelled (M108 / UI).
+      bool tick() {
+        now = millis();
+        temp_ready = tuning_idle(now);
+        if (temp_ready) celsius = degHotend(e);
+        if (ELAPSED(now, next_report_ms)) {
+          next_report_ms += 1000UL;
+          print_heater_states(e);
+          SERIAL_EOL();
+        }
+        if (!marlin.is_heating()) {
+          SERIAL_ECHOLNPGM(STR_MPC_AUTOTUNE_INTERRUPTED);
+          TERN_(EXTENSIBLE_UI, ExtUI::onMPCTuning(ExtUI::mpcresult_t::MPC_INTERRUPTED));
+          TERN_(DWIN_LCD_PROUI, dwinMPCTuning(MPC_INTERRUPTED));
+          return false;
+        }
+        return true;
+      }
+
+      bool ready() const { return temp_ready; }
+      float temp() const { return celsius; }
+      uint32_t ms() const { return now; }
+      float dt() const { return MPC_dT; }
+      float power_at(const float block) const {
+        #if ENABLED(MPC_PTC)
+          return hotend.mpc.heater_power / (1.0f + hotend.mpc.heater_alpha * (block - hotend.mpc.heater_reftemp));
+        #else
+          UNUSED(block);
+          return hotend.mpc.heater_power;
+        #endif
+      }
+      void heater(const uint8_t pwm) { hotend.soft_pwm_amount = pwm; }
+      void regulate() { hotend.soft_pwm_amount = (int)get_pid_output_hotend(e) >> 1; }
+      uint8_t duty() const { return hotend.soft_pwm_amount; }
+      float block_temp() const { return hotend.modeled_block_temp; }
+      float modeled_ambient() const { return hotend.modeled_ambient_temp; }
+      void fan(const uint8_t speed) {
+        #if HAS_FAN
+          set_fan_speed(TERN(SINGLEFAN, 0, e), speed);
+          planner.sync_fan_speeds(fan_speed);
+        #else
+          UNUSED(speed);
+        #endif
+      }
+      void target(const float t) { hotend.target = celsius_t(t); }
+      void apply(const mpctune::Params &p) {
+        MPC_t &mpc = hotend.mpc;
+        mpc.block_heat_capacity = p.C;
+        mpc.sensor_responsiveness = p.R;
+        mpc.ambient_xfer_coeff_fan0 = p.A;
+        TERN_(MPC_INCLUDE_FAN, mpc.fan255_adjustment = p.adj);
+      }
+      void sync_model(const float block, const float sensor, const float ambient) {
+        hotend.modeled_block_temp = block;
+        hotend.modeled_sensor_temp = sensor;
+        hotend.modeled_ambient_temp = ambient;
+      }
+
+      void phase(const mpctune::Phase ph, const uint8_t arg) {
+        #if ENABLED(DWIN_LCD_PROUI)
+          #define _MPC_LCD(M)   LCD_ALERTMESSAGE(M)
+          #define _MPC_LCD_F(S) LCD_ALERTMESSAGE_F(S)
+        #else
+          #define _MPC_LCD(M)   LCD_MESSAGE(M)
+          #define _MPC_LCD_F(S) LCD_MESSAGE_F(S)
+        #endif
+        switch (ph) {
+          case mpctune::PH_AMBIENT:
+            SERIAL_ECHOLNPGM(STR_MPC_COOLING_TO_AMBIENT);
+            _MPC_LCD(MSG_MPC_COOLING_TO_AMBIENT);
+            break;
+          case mpctune::PH_HEATUP:
+            SERIAL_ECHOLNPGM(STR_MPC_HEATING_PAST_200);
+            _MPC_LCD(MSG_MPC_HEATING_PAST_200);
+            break;
+          case mpctune::PH_HOLD:
+            SERIAL_ECHOLNPGM(STR_MPC_MEASURING_AMBIENT, mpctune::TUNE_TEMP, " fan ", arg);
+            _MPC_LCD(MSG_MPC_MEASURING_AMBIENT);
+            break;
+          case mpctune::PH_CYCLE:
+            SERIAL_ECHOLNPGM("MPC cooling/heating cycle, fan ", arg);
+            _MPC_LCD_F("MPC cool/heat cycle");
+            break;
+          case mpctune::PH_FIT:
+            SERIAL_ECHOLNPGM("MPC fitting the model");
+            _MPC_LCD_F("MPC fitting model");
+            break;
+          case mpctune::PH_VALIDATE:
+            SERIAL_ECHOLNPGM("MPC validating the model");
+            _MPC_LCD_F("MPC validating");
+            break;
+        }
+        #undef _MPC_LCD
+        #undef _MPC_LCD_F
+      }
+  };
+
+  // Static: the 1 Hz trace of the cycles (~2.4 KB) must not live on the stack
+  static mpctune::Core<Temperature::MPC_autotuner_v2> mpc_tune_core;
+
+  /**
+   * M306 T V2: Multi-pass MPC auto-tuning. See mpc_autotune_core.h for the description of the phases.
+   * On failure or cancel the previous model is restored.
+   */
+  void Temperature::MPC_autotune_v2(const uint8_t e) {
+    SERIAL_ECHOLNPGM("MPC Autotune V2 (multi-pass) start for E", e);
+
+    MPC_t &mpc = temp_hotend[e].mpc;
+    const MPC_t backup = mpc;
+    mpctune::Result res;
+
+    {
+      MPC_autotuner_v2 tuner(e);
+
+      // Move to center of bed, just above bed height
+      gcode.home_all_axes(true);
+      disable_all_heaters();
+      TERN_(HAS_FAN, zero_fan_speeds());
+      do_blocking_move_to(xyz_pos_t(MPC_TUNING_POS));
+
+      TERN_(EXTENSIBLE_UI, ExtUI::onMPCTuning(ExtUI::mpcresult_t::MPC_STARTED));
+      TERN_(DWIN_LCD_PROUI, dwinMPCTuning(MPC_STARTED));
+
+      const mpctune::Params init = {
+        mpc.heater_power, mpc.block_heat_capacity, mpc.sensor_responsiveness,
+        mpc.ambient_xfer_coeff_fan0, TERN(MPC_INCLUDE_FAN, mpc.fan255_adjustment, 0.0f)
+      };
+      marlin.heatup_start();  // Can be interrupted with M108
+      res = mpc_tune_core.run(tuner, init, mpctune::METHOD_AUTO, (MPC_MAX) >> 1);
+    } // ~MPC_autotuner_v2: heater and fan off, raise Z
+
+    const mpctune::Report &rep = mpc_tune_core.rep;
+
+    if (res != mpctune::RES_OK) {
+      mpc = backup;  // Keep the previous model
+      if (res != mpctune::RES_CANCELLED) {
+        SERIAL_ECHOLNPGM(STR_MPC_TEMPERATURE_ERROR, " (", res == mpctune::RES_TIMEOUT ? F("timeout") : res == mpctune::RES_BAD_DATA ? F("bad data") : F("out of range"), ")");
+        TERN_(EXTENSIBLE_UI, ExtUI::onMPCTuning(ExtUI::mpcresult_t::MPC_TEMP_ERROR));
+        TERN_(DWIN_LCD_PROUI, dwinMPCTuning(MPC_TEMP_ERROR));
+      }
+      return;
+    }
+
+    SERIAL_ECHOLNPGM(STR_MPC_AUTOTUNE_FINISHED);
+    TERN_(EXTENSIBLE_UI, ExtUI::onMPCTuning(ExtUI::mpcresult_t::MPC_DONE));
+    TERN_(DWIN_LCD_PROUI, dwinMPCTuning(AUTOTUNE_DONE));
+
+    SERIAL_ECHOLNPGM("MPC_BLOCK_HEAT_CAPACITY ", mpc.block_heat_capacity);
+    SERIAL_ECHOLNPGM("MPC_SENSOR_RESPONSIVENESS ", p_float_t(mpc.sensor_responsiveness, 4));
+    SERIAL_ECHOLNPGM("MPC_AMBIENT_XFER_COEFF ", p_float_t(mpc.ambient_xfer_coeff_fan0, 4));
+    TERN_(MPC_INCLUDE_FAN, SERIAL_ECHOLNPGM("MPC_AMBIENT_XFER_COEFF_FAN255 ", p_float_t(mpc.fanCoefficient(), 4)));
+
+    // Diagnostics
+    SERIAL_ECHOPGM("MPC tune: ambient ", p_float_t(rep.ambient, 1), " holds(W/K)");
+    for (uint8_t i = 0; i < rep.n_hold; ++i) SERIAL_ECHOPGM(" ", p_float_t(rep.h_hold[i], 4));
+    SERIAL_EOL();
+    SERIAL_ECHOLNPGM("MPC tune: model fit rms ", p_float_t(rep.fit_rms, 2), "K, validation max deviation ",
+                     p_float_t(rep.valid_dev, 2), "K, duration ", rep.duration_ms / 1000UL, "s");
+    SERIAL_ECHOLNPGM("Use M500 (or Store Settings) to save the new model.");
+  }
+
+#endif // MPC_AUTOTUNE (V2)
+
 int16_t Temperature::getHeaterPower(const heater_id_t heater_id) {
   switch (heater_id) {
     #if HAS_HEATED_BED
