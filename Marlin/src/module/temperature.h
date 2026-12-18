@@ -1355,6 +1355,10 @@ class Temperature {
       enum MPCTuningType { AUTO, FORCE_ASYMPTOTIC, FORCE_DIFFERENTIAL };
       static void MPC_autotune(const uint8_t e, MPCTuningType tuning_type);
 
+      // MPC Autotune V2: multi-pass tuning (see mpc_autotune_core.h). M306 T V2 / menu "MPC Autotune V2"
+      class MPC_autotuner_v2;  // Printer interface of the tuning core, defined in temperature.cpp
+      static void MPC_autotune_v2(const uint8_t e);
+
     #endif // MPC_AUTOTUNE
 
     #if ENABLED(PROBING_HEATERS_OFF)

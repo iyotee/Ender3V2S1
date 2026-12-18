@@ -46,6 +46,9 @@
  *                            S0 : Autotuning method AUTO (default)
  *                            S1 : Autotuning method DIFFERENTIAL
  *                            S2 : Autotuning method ASYMPTOTIC
+ *                            V2 : MPC Autotune V2, multi-pass (~20-30 min): cooling to ambient,
+ *                                 heat-up, steady holds at MPC_AUTOTUNE_TEMP with fan 0/255/0/128/0,
+ *                                 cooling/re-heating cycles, least squares fit and validation.
  */
 
 void GcodeSuite::M306() {
@@ -57,6 +60,12 @@ void GcodeSuite::M306() {
 
   #if ENABLED(MPC_AUTOTUNE)
     if (parser.seen_test('T')) {
+      if (parser.intval('V', 1) == 2) {
+        LCD_MESSAGE_F("MPC Autotune V2");
+        thermalManager.MPC_autotune_v2(e);
+        ui.reset_status();
+        return;
+      }
       Temperature::MPCTuningType tuning_type;
       const uint8_t type = parser.byteval('S', 0);
       switch (type) {
