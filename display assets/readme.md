@@ -47,6 +47,8 @@ Be sure to leave **only** the `DWIN_SET` or `private` folder at the root of the 
 ### DACAI firmware update
 In order to use all the features of this firmware with DACAI screens it has to be updated.
 If you can't see preview images with this [g-code test file](https://github.com/mriscoc/Ender3V2S1/raw/Ender3V2S1-Released/slicer%20scripts/cura/SimpleCuraTest.gcode) update your [DACAI screen firmware](dacai_update.zip).
+
+**Cleaner small icons for DACAI** (by Matombo, mriscoc#1304): the stock DACAI icons have strong JPEG artifacts, which can leave black boxes or stray pixels around the small icons. [dacai_update_reduced_jpg_artifacts_on_small_icons.zip](dacai_update_reduced_jpg_artifacts_on_small_icons.zip) is the same update with a cleaned-up small icon set (`private/icon/9.zico`); the screen firmware and other files are identical to `dacai_update.zip`. The cleaned icons are also in [dacai_cleaned_icons_jpg](dacai_cleaned_icons_jpg) for further editing.
 <br>
   
 ---

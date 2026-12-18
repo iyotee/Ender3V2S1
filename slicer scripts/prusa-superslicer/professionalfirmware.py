@@ -28,7 +28,13 @@ def install(package):
     subprocess.check_call([sys.executable, "-m", "pip", "install", package])
 
 # Get the g-code source file name
-sourceFile = sys.argv[1]
+# PrusaSlicer installed as a Flatpak on Linux (see mriscoc#888): Flatpak's Python has no Pillow, so run this
+# script with the host Python: flatpak-spawn --env=FLATPAK=true --host /path/to/python3 /path/to/script.py
+# The G-code path given by the sandbox is then reached through $XDG_RUNTIME_DIR/.flatpak/<app id>.
+if os.getenv("FLATPAK") == "true":
+    sourceFile = os.getenv("XDG_RUNTIME_DIR", "") + "/.flatpak/com.prusa3d.PrusaSlicer" + sys.argv[1]
+else:
+    sourceFile = sys.argv[1]
 
 # Read the ENTIRE g-code file into memory
 with open(sourceFile, "r") as f:
