@@ -2893,7 +2893,9 @@
 // If you have a speaker that can produce tones, enable it here.
 // By default Marlin assumes you have a buzzer with a fixed frequency.
 //
-//#define SPEAKER
+#define SPEAKER  // Passive beeper on the display: plays real notes (ProUI Melodies menu)
+#define TONE_QUEUE_LENGTH 8  // Smooth melody playback
+//#define PROUI_MELODIES_COMPACT  // Smaller melody set (Jingles, Classical, Folk & Christmas): saves ~3.5 KB of flash
 
 //
 // The duration and frequency for the UI feedback sound.

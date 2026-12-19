@@ -38,6 +38,7 @@
 #endif
 
 #include "dwinui.h"
+#include "melodies.h"
 
 // #define DEBUG_DWIN 1
 
@@ -161,6 +162,9 @@ typedef struct {
   float manualZOffset;
   uint32_t ledColor;
   bool enablePreview;
+  #if HAS_PROUI_MELODIES
+    uint8_t melody[MELODY_EV_COUNT];  // Power-on, print start, print end melodies (0 = none). Keep last: the library uses the fields above
+  #endif
 } hmi_data_t;
 
 extern hmi_data_t hmiData;

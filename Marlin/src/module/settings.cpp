@@ -36,7 +36,7 @@
  */
 
 // Change EEPROM version if the structure changes
-#define EEPROM_VERSION "A90"
+#define EEPROM_VERSION "A91"  // A91: ProUI melodies (hmiData.melody[]) - reset to load the default jingles
 #define EEPROM_OFFSET 100
 
 // Check the integrity of data offsets.
@@ -4245,7 +4245,7 @@ void MarlinSettings::reset() {
     //
     // BLTouch High Speed Mode
     //
-    TERN_(BLTOUCH_HS_MODE, gcode.M401_report(forReplay));
+    TERN_(HAS_BLTOUCH_HS_MODE, gcode.M401_report(forReplay));  // Also when the default state is false
 
     //
     // Kinematic Settings

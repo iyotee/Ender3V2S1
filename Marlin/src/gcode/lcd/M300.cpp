@@ -29,6 +29,10 @@
 #include "../../lcd/marlinui.h" // i2c-based BUZZ
 #include "../../libs/buzzer.h"  // Buzzer, if possible
 
+#if ENABLED(DWIN_LCD_PROUI)
+  #include "../../lcd/dwin/proui/melodies.h"
+#endif
+
 /**
  * M300: Play a Tone / Add a tone to the queue
  *
@@ -37,12 +41,32 @@
  *
  * With SOUND_MENU_ITEM:
  *  E<0|1>       - Mute or enable sound
+ *
+ * With ProUI melodies (SPEAKER):
+ *  N<n>         - Play built-in melody n (1..count), N0 stops. N-1 lists the melodies.
  */
 void GcodeSuite::M300() {
 
   #if ENABLED(SOUND_MENU_ITEM)
     if (parser.seen('E')) { 
       ui.sound_on = parser.value_bool();
+      return;
+    }
+  #endif
+
+  #if HAS_PROUI_MELODIES
+    if (parser.seenval('N')) {
+      const int16_t n = parser.value_int();
+      if (n < 0) {
+        for (uint8_t i = 1; i <= melodyPlayer.count(); ++i)
+          SERIAL_ECHOLN(F("Melody "), i, F(": "), melodyPlayer.name(i), F(" ("), melodyPlayer.catName(melodyPlayer.category(i)), F(", "), melodyPlayer.duration_ms(i), F(" ms)"));
+      }
+      else if (n == 0 || n > melodyPlayer.count())
+        melodyPlayer.stop();
+      else {
+        SERIAL_ECHOLN(F("Playing melody "), n, F(": "), melodyPlayer.name(n), F(" ("), melodyPlayer.duration_ms(n), F(" ms)"));
+        melodyPlayer.play(n);
+      }
       return;
     }
   #endif
